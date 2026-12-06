@@ -307,13 +307,6 @@
   </div>
 </div>
 
-<!-- ── Video Grabber ── -->
-<div id="vg" style="padding:10px 12px;border-bottom:1px solid #21262d">
-  <button id="vg-btn" style="width:100%;padding:10px;background:#238636;color:#fff;border:0;border-radius:6px;font-size:13px;font-weight:700;cursor:pointer">⬇ Download Video</button>
-  <div id="vg-msg" style="font-size:11px;color:#8b949e;margin-top:6px;display:none"></div>
-  <div id="vg-list" style="margin-top:6px"></div>
-</div>
-
 <!-- ── Tabs ── -->
 <div class="tabs">
   <button class="tab-btn active" data-tab="privacy">
@@ -641,6 +634,15 @@
     <div class="tab-count" id="tab-count">Loading…</div>
     <button class="btn btn-primary" id="copy-btn">Copy URLs</button>
     <div class="status" id="copy-status"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <div class="card-title-left"><span class="card-icon">⬇</span> Video Grabber</div>
+    </div>
+    <button class="btn btn-primary" id="vg-btn">Download Video</button>
+    <div class="status" id="vg-msg" style="display:none"></div>
+    <div id="vg-list" style="margin-top:6px"></div>
   </div>
 </div>
 
