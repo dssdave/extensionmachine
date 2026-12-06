@@ -407,13 +407,24 @@ function updateAnnotationCount(pageAnnotations) {
   const say = (t) => { msg.style.display = t ? 'block' : 'none'; msg.textContent = t || ''; };
   const fmt = (b) => b ? (b > 1e9 ? (b / 1e9).toFixed(2) + ' GB' : (b / 1e6).toFixed(1) + ' MB') : '';
   const send = (m) => new Promise(r => chrome.runtime.sendMessage(m, r));
-  const go = async (cand) => { say('Starting download…'); await send({ em: 'download', cand }); say('Download started.'); setTimeout(() => window.close(), 900); };
+  const go = async (cand, bw) => { say('Starting download…'); await send({ em: 'download', cand, bw }); say('Download started.'); setTimeout(() => window.close(), 900); };
+  const pick = (cand) => {
+    if (!(cand.kind === 'hls' && cand.variants && cand.variants.length > 1)) return go(cand);
+    list.innerHTML = ''; say('Choose quality' + (cand.sepAudio ? ' (audio is a separate track)' : '') + ':');
+    cand.variants.forEach((v, i) => {
+      const b = document.createElement('button');
+      const gb = cand.dur ? ' · ~' + fmt(v.bw * cand.dur / 8) : '';
+      b.textContent = (i === 0 ? 'Best · ' : '') + (v.h ? v.h + 'p' : Math.round(v.bw / 1000) + ' kbps') + gb;
+      b.style.cssText = 'display:block;width:100%;text-align:left;margin-top:4px;padding:7px;background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:6px;font-size:11px;cursor:pointer';
+      b.onclick = () => go(cand, v.bw); list.appendChild(b);
+    });
+  };
   btn.addEventListener('click', async () => {
     list.innerHTML = ''; say('Searching page…'); btn.disabled = true;
     const r = await send({ em: 'scan' }); btn.disabled = false;
     if (!r || r.error) return say('Scan failed: ' + (r && r.error));
     const c = r.cands;
-    if (c.length === 1) return go(c[0]);
+    if (c.length === 1) return pick(c[0]);
     if (c.length > 1) {
       say(c.length + ' videos found. Pick one:');
       c.forEach(x => {
@@ -421,7 +432,7 @@ function updateAnnotationCount(pageAnnotations) {
         const host = new URL(x.url).hostname;
         b.textContent = [x.kind === 'hls' ? 'HLS stream' : 'File', fmt(x.size), x.h ? x.h + 'p' : '', x.dur ? Math.round(x.dur / 60) + ' min' : '', host].filter(Boolean).join(' · ');
         b.style.cssText = 'display:block;width:100%;text-align:left;margin-top:4px;padding:7px;background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:6px;font-size:11px;cursor:pointer';
-        b.onclick = () => go(x); list.appendChild(b);
+        b.onclick = () => pick(x); list.appendChild(b);
       });
       return;
     }

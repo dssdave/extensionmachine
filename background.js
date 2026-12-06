@@ -269,6 +269,19 @@ async function scanTab(tabId) {
       const first = t.split('\n').map(x => x.trim()).find(x => x && x[0] !== '#') || '';
       if (/\.(jpe?g|png|webp|gif|vtt|srt|aac|mp3|m4a)(\?|#|$)/i.test(first)) c.bad = true;
       c.dur = Math.round([...t.matchAll(/#EXTINF:([\d.]+)/g)].reduce((a, m) => a + +m[1], 0)) || c.dur;
+      if (/#EXT-X-STREAM-INF/.test(t)) {
+        const ls = t.split('\n').map(x => x.trim()), vs = [];
+        ls.forEach((l, i) => { if (l.startsWith('#EXT-X-STREAM-INF')) {
+          const bw = +(/BANDWIDTH=(\d+)/.exec(l) || [0, 0])[1], res = (/RESOLUTION=(\d+x\d+)/.exec(l) || [])[1] || '';
+          const nx = ls.slice(i + 1).find(x => x && x[0] !== '#');
+          if (nx && !vs.some(v => v.bw === bw)) vs.push({ bw, res, h: +(res.split('x')[1] || 0), url: new URL(nx, c.url).href });
+        } });
+        vs.sort((a, b) => b.bw - a.bw); c.variants = vs.map(v => ({ bw: v.bw, res: v.res, h: v.h }));
+        if (vs[0]) { const ctl2 = new AbortController(); setTimeout(() => ctl2.abort(), 5000);
+          const t2 = await (await fetch(vs[0].url, { signal: ctl2.signal })).text();
+          c.dur = Math.round([...t2.matchAll(/#EXTINF:([\d.]+)/g)].reduce((a, m) => a + +m[1], 0)) || c.dur; }
+        c.sepAudio = /#EXT-X-MEDIA:[^\n]*TYPE=AUDIO[^\n]*URI=/.test(t);
+      }
       if (/#EXT-X-KEY:.*METHOD=(?!NONE|AES-128)/.test(t)) c.drm = true;
     } catch {}
   }));
@@ -288,14 +301,14 @@ async function scanTab(tabId) {
 
 const safeName = (t) => (t || 'video').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) || 'video';
 
-async function downloadCand(c, tab) {
+async function downloadCand(c, tab, bw) {
   const name = safeName(tab.title);
   const ref = tab.url || '';
   const viaTab = (extra) => chrome.tabs.create({
     url: chrome.runtime.getURL('downloader.html') + '?u=' + encodeURIComponent(c.url) + '&ref=' + encodeURIComponent(ref) + '&name=' + encodeURIComponent(name) + extra,
     active: true
   });
-  if (c.kind === 'hls') return viaTab('');
+  if (c.kind === 'hls') return viaTab(bw ? '&bw=' + bw : '');
   let ext = (/\.(mp4|m4v|webm|mov|mkv|ogv)(\?|#|$)/i.exec(new URL(c.url).pathname + '#') || [])[1] || (/webm/.test(c.ct || '') ? 'webm' : 'mp4');
   try {
     const id = await chrome.downloads.download({ url: c.url, filename: name + '.' + ext, conflictAction: 'uniquify' });
@@ -341,7 +354,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   (async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (msg.em === 'scan') respond(await scanTab(tab.id));
-    else if (msg.em === 'download') { await downloadCand(msg.cand, tab); respond({ ok: true }); }
+    else if (msg.em === 'download') { await downloadCand(msg.cand, tab, msg.bw); respond({ ok: true }); }
     else if (msg.em === 'record') {
       const r = await runInFrames(tab.id, recordInPage);
       respond({ ok: r.some(x => x.result) });

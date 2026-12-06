@@ -1,3 +1,5 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>Downloading video</title>
-<style>body{font:14px system-ui;background:#0d1117;color:#e6edf3;padding:24px}#bar{height:8px;background:#21262d;border-radius:4px;overflow:hidden;margin:12px 0}#fill{height:100%;width:0;background:#58a6ff}</style></head>
-<body><div id="t">Preparing…</div><div id="bar"><div id="fill"></div></div><button id="cancel" style="padding:8px 16px;background:#da3633;color:#fff;border:0;border-radius:6px;cursor:pointer;font-size:13px">Cancel download</button><script src="downloader.js"></script></body></html>
+<style>body{font:14px system-ui;background:#0d1117;color:#e6edf3;padding:24px}#bar{height:8px;background:#21262d;border-radius:4px;overflow:hidden;margin:12px 0}#fill{height:100%;width:0;background:#58a6ff}button{padding:8px 16px;border:0;border-radius:6px;cursor:pointer;font-size:13px;color:#fff;margin-right:8px}#pause{background:#9e6a03}#cancel{background:#da3633}#retry{background:#238636;display:none}#note{color:#8b949e;font-size:12px;margin-top:12px}</style></head>
+<body><div id="t">Preparing…</div><div id="bar"><div id="fill"></div></div>
+<button id="pause">Pause</button><button id="cancel">Cancel</button><button id="retry">Retry failed pieces</button><div id="note"></div>
+<script src="downloader.js"></script></body></html>
