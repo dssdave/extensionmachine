@@ -400,3 +400,35 @@ function updateAnnotationCount(pageAnnotations) {
     el.textContent = `${highlightCount} highlight${highlightCount !== 1 ? 's' : ''} across ${pageCount} page${pageCount !== 1 ? 's' : ''}`;
   }
 }
+
+// ── Video Grabber ─────────────────────────────────────────────────────────────
+(() => {
+  const btn = document.getElementById('vg-btn'), msg = document.getElementById('vg-msg'), list = document.getElementById('vg-list');
+  const say = (t) => { msg.style.display = t ? 'block' : 'none'; msg.textContent = t || ''; };
+  const fmt = (b) => b ? (b > 1e9 ? (b / 1e9).toFixed(2) + ' GB' : (b / 1e6).toFixed(1) + ' MB') : '';
+  const send = (m) => new Promise(r => chrome.runtime.sendMessage(m, r));
+  const go = async (cand) => { say('Starting download…'); await send({ em: 'download', cand }); say('Download started.'); setTimeout(() => window.close(), 900); };
+  btn.addEventListener('click', async () => {
+    list.innerHTML = ''; say('Searching page…'); btn.disabled = true;
+    const r = await send({ em: 'scan' }); btn.disabled = false;
+    if (!r || r.error) return say('Scan failed: ' + (r && r.error));
+    const c = r.cands;
+    if (c.length === 1) return go(c[0]);
+    if (c.length > 1) {
+      say(c.length + ' videos found. Pick one:');
+      c.forEach(x => {
+        const b = document.createElement('button');
+        const host = new URL(x.url).hostname;
+        b.textContent = [x.kind === 'hls' ? 'HLS stream' : 'File', fmt(x.size), x.h ? x.h + 'p' : '', x.dur ? Math.round(x.dur / 60) + ' min' : '', host].filter(Boolean).join(' · ');
+        b.style.cssText = 'display:block;width:100%;text-align:left;margin-top:4px;padding:7px;background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:6px;font-size:11px;cursor:pointer';
+        b.onclick = () => go(x); list.appendChild(b);
+      });
+      return;
+    }
+    say(r.vids ? 'No direct file found (protected stream). Recording the playing video instead…' : 'No video found. Press play on the video first, then click again.');
+    if (r.vids) {
+      const rr = await send({ em: 'record' });
+      say(rr && rr.ok ? 'Recording in the page. Click the red button there to stop and save (auto-saves at end).' : 'Could not start recording. Press play, then try again.');
+    }
+  });
+})();

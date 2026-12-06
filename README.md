@@ -79,6 +79,7 @@ All features are **off by default**. Open the extension popup and toggle what yo
 | Feature | What it does |
 |---|---|
 | **Page Annotator** | Select any text to highlight it in yellow, green, blue, or pink. Highlights persist when you return to the page. Click a highlight to remove it |
+| **Video Grabber** | One-click download of any video on the page, even when hidden behind overlays, inside iframes or shadow DOM. Catches direct files and HLS (.m3u8) streams from network traffic; falls back to recording the playing video |
 | **Copy Tab URLs** | Copies the URLs of all open tabs (current window or all windows) to your clipboard as a plain list |
 
 ---
