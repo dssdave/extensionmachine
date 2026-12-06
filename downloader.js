@@ -90,7 +90,7 @@ async function main() {
   const jobs = [];
   if (mapUrl) jobs.push(() => fetchOne(0, mapUrl, null, 0));
   segs.forEach((s, i) => jobs.push(() => fetchOne(i + (mapUrl ? 1 : 0), s.url, s.key, s.seq)));
-  await Promise.all(Array.from({ length: 6 }, async () => {
+  await Promise.all(Array.from({ length: 32 }, async () => {
     while (idx < jobs.length) { const j = jobs[idx++]; for (let t = 0; ; t++) { try { await j(); break; } catch (e) { if (t >= 3) throw e; } } }
   }));
   const ext = mapUrl || /\.(m4s|mp4)(\?|$)/i.test(segs[0].url) ? 'mp4' : 'ts';
